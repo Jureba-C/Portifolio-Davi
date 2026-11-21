@@ -120,6 +120,7 @@ const PAGINAS = {
 };
 
 async function carregarEsbuild() {
+  process.env.GOMAXPROCS ||= '1';
   try {
     return await import('esbuild');
   } catch {
