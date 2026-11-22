@@ -118,10 +118,10 @@ test.describe('site público', () => {
     const primeira = page.getByRole('tab').first();
     await expect(primeira).toHaveText('Todos');
     await expect(primeira).toHaveAttribute('aria-selected', 'true');
-    await expect(page.locator('.grade')).not.toHaveClass(/grade-vertical/);
+    await expect(page.locator('[data-lista="videos"]')).not.toHaveClass(/grade-vertical/);
     await expect(page.locator('.grade .card')).toHaveCount(12);
     await expect(page.locator('.grade .quadro-titulo').first()).toHaveText('Showreel 2026');
-    await expect(page.locator('.grade .quadro-titulo').last()).toHaveText('Speedrun comentado');
+    await expect(page.locator('[data-lista="videos"] > .reveal .quadro-titulo').last()).toHaveText('Speedrun comentado');
     await expect(page.locator('.grade .card.vertical')).toHaveCount(4);
     await expect(page.locator('.grade .card', { hasText: 'O bug mais engraçado' }).locator('.card-tag')).toHaveCount(0);
     await expect(page.locator('.grade .card', { hasText: 'Zerei o jogo' }).locator('.card-tag')).toHaveText('LONG FORM');
@@ -129,7 +129,7 @@ test.describe('site público', () => {
     await page.click('[data-categoria="motion"]');
     await expect(page.locator('[data-categoria="todas"]')).toHaveAttribute('aria-selected', 'false');
     await expect(page.locator('.grade .card')).toHaveCount(5);
-    await expect(page.locator('.grade')).not.toContainText('O bug mais engraçado');
+    await expect(page.locator('[data-lista="videos"]')).not.toContainText('O bug mais engraçado');
     await page.click('[data-idioma="en"]');
     await expect(page.getByRole('tab').first()).toHaveText('All');
     await page.click('[data-idioma="pt"]');
@@ -153,7 +153,7 @@ test.describe('site público', () => {
     await expect(page.locator('[data-lista="filtros"]')).toBeHidden();
     await page.click('[data-categoria="vertical"]');
     await expect(page.locator('[data-categoria="vertical"]')).toHaveAttribute('aria-selected', 'true');
-    await expect(page.locator('.grade')).toHaveClass(/grade-vertical/);
+    await expect(page.locator('[data-lista="videos"]')).toHaveClass(/grade-vertical/);
     await page.click('[data-categoria="long-form"]');
     await expect(page.locator('[data-lista="filtros"]')).toBeVisible();
     await expect(page.locator('.grade .card')).toHaveCount(4);
@@ -193,7 +193,7 @@ test.describe('site público', () => {
   test('player fecha clicando fora e Shorts abre em 9:16', async ({ page }) => {
     await page.goto('/?intro=0');
     await page.click('[data-categoria="vertical"]');
-    await expect(page.locator('.grade')).toHaveClass(/grade-vertical/);
+    await expect(page.locator('[data-lista="videos"]')).toHaveClass(/grade-vertical/);
     await page.locator('.grade .card').first().click();
     const player = page.locator('[data-player]');
     await expect(player).toHaveClass(/vertical/);
@@ -596,24 +596,30 @@ test.describe('prévias do YouTube', () => {
     expect(medidas.cobre).toBe(true);
   });
 
-  test('no computador, o card dos Trabalhos toca ao passar o mouse, um de cada vez', async ({ page }, testInfo) => {
+  test('no computador, o card dos Trabalhos com YouTube toca sozinho quando aparece', async ({ page }, testInfo) => {
     test.skip(ehCelular(testInfo), 'só no computador');
     await soLinksDoYoutube(page);
-    const cards = page.locator('.grade .card');
-    const primeiro = cards.nth(0);
-    const segundo = cards.nth(1);
+    const primeiro = page.locator('.grade .card').first();
     await primeiro.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(600);
-    await expect(page.locator('.grade iframe[data-previa="youtube"]')).toHaveCount(0);
-    await primeiro.hover();
     await expect(primeiro.locator('iframe[data-previa="youtube"]')).toHaveCount(1);
-    await segundo.hover();
-    await expect(segundo.locator('iframe[data-previa="youtube"]')).toHaveCount(1);
     await page.waitForTimeout(4000);
-    await expect(segundo.locator('iframe')).toHaveClass(/rodando/);
-    await expect(primeiro.locator('iframe')).not.toHaveClass(/rodando/);
-    await page.mouse.move(5, 5);
-    await expect(segundo.locator('iframe')).not.toHaveClass(/rodando/);
+    await expect(primeiro.locator('iframe')).toHaveClass(/rodando/);
+  });
+
+  test('na aba Todos, os vídeos em pé ficam num bloco depois dos deitados', async ({ page }) => {
+    await page.goto('/?intro=0#trabalhos');
+    const grade = page.locator('[data-lista="videos"]');
+    await expect(grade.locator('.card').first()).toBeVisible();
+    const r = await grade.evaluate((g) => ({
+      soltosEmPe: g.querySelectorAll(':scope > .reveal .card.vertical').length,
+      noBloco: g.querySelectorAll(':scope > .grade-sub .card').length,
+      blocoNoFim: g.lastElementChild?.classList.contains('grade-sub') ?? false,
+      deitados: g.querySelectorAll(':scope > .reveal .card').length,
+    }));
+    expect(r.soltosEmPe).toBe(0);
+    expect(r.noBloco).toBeGreaterThan(0);
+    expect(r.blocoNoFim).toBe(true);
+    expect(r.deitados).toBeGreaterThan(0);
   });
 
   test('no celular, toca só o card do meio da tela', async ({ page }, testInfo) => {

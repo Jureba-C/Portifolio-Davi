@@ -413,17 +413,21 @@ function renderVideos() {
     grade.append(aranhaVazia(t('trabalhos.vazio')));
     return;
   }
-  lista.forEach((video, i) => {
+  const emPe = mista ? lista.filter((v) => ehVertical(categoriaDe(v))) : [];
+  const bloco = emPe.length ? el('div', { class: 'grade grade-vertical grade-sub' }) : null;
+  [...lista.filter((v) => !emPe.includes(v)), ...emPe].forEach((video, i) => {
     const deVideo = mista ? categoriaDe(video) : cat;
-    const emPe = ehVertical(deVideo);
+    const pe = ehVertical(deVideo);
     const card = quadro(video, {
       classe: `card ${TILTS[(vertical ? i + 1 : i) % 3]}`,
-      vertical: emPe,
+      vertical: pe,
       assistir: t('trabalhos.verVideo'),
-      tag: emPe ? '' : nomeDaCategoria(deVideo).toUpperCase(),
+      tag: pe ? '' : nomeDaCategoria(deVideo).toUpperCase(),
     });
-    grade.append(el('div', { class: 'reveal' }, el('div', { class: 'pop', style: `animation-delay: ${(i * 0.08).toFixed(2)}s` }, card)));
+    const item = el('div', { class: 'reveal' }, el('div', { class: 'pop', style: `animation-delay: ${(i * 0.08).toFixed(2)}s` }, card));
+    (bloco && pe ? bloco : grade).append(item);
   });
+  if (bloco) grade.append(bloco);
   observarNovos();
 }
 
