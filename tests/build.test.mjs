@@ -103,6 +103,8 @@ test('o .htaccess traz a CSP, o HTTPS, as URLs sem .html e a página 404', () =>
     assert.match(htaccess, /RewriteCond %\{HTTP_HOST\} \^www\\\.\(\.\+\)\$ \[NC\]\nRewriteRule \^ https:\/\/%1%\{REQUEST_URI\} \[L,R=301\]\nRewriteCond %\{HTTPS\} off/);
     assert.match(htaccess, /RewriteRule \^\(\.\+\)\$ \$1\.html \[L\]/);
     assert.match(htaccess, /ErrorDocument 404 \/404\.html/);
+    assert.ok(htaccess.indexOf('Header set Cache-Control "no-cache"\n') < htaccess.indexOf('Header set Cache-Control "public, max-age=31536000, immutable" env='));
+    assert.match(htaccess, /^  Header set Cache-Control "no-cache"$/m);
     assert.match(htaccess, /SetEnvIf Request_URI "\^\/admin\(\[\.\]html\)\?\$" HDR_\d/);
     assert.match(htaccess, /Header set X-Robots-Tag "noindex, nofollow" env=HDR_\d/);
   } finally {
